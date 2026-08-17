@@ -1,6 +1,7 @@
 import { writeFileSync } from "node:fs";
 import { dispatchToFile } from "./dispatch";
 import { defaultFilter } from "./fuzzy";
+import { itemsWithRecentHistory, readHistory, recordHistory, recordHistoryEntry } from "./history";
 import {
   buildRows,
   composeFooter,
@@ -132,6 +133,7 @@ export async function runPalette(
   let scroll = 0;
   let rowActions: RowAction[] = [];
   let escAction: { y: number; xStart: number; xEnd: number } | undefined;
+  let historyEntries = readHistory();
 
   // Back-stack for in-process palette navigation (Raycast-style).
   const stack: NavState[] = [];
@@ -193,7 +195,7 @@ export async function runPalette(
 
   function visible(): Item[] {
     const needle = filter.trim();
-    if (!needle) return items;
+    if (!needle) return itemsWithRecentHistory(historyEntries, currentName, items);
     if (currentDef.filter) return currentDef.filter(items, needle);
     return defaultFilter(items, needle);
   }
@@ -373,6 +375,12 @@ export async function runPalette(
       await navigateTo(item.action.palette);
       return;
     }
+    historyEntries = recordHistoryEntry(historyEntries, {
+      palette: currentName,
+      title: item.title,
+      at: Date.now(),
+    });
+    recordHistory(currentName, item.title);
     if ("apply" in item.action) return dispatchApplyAction(item.action.apply);
     if ("popup" in item.action) dispatchPopupAction(item.action);
     await dispatchDirectAction(item);

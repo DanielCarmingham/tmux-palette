@@ -357,6 +357,15 @@ stops.
 `vimKeys` adds **Ctrl+J/K** for moving down/up and **Ctrl+U/D** for paging,
 replacing the search-box edit bindings for those keys. Default: `false`.
 
+### `history.json` — recently run commands
+
+tmux-palette records recently run commands in
+`~/.config/tmux-palette/history.json`. Open the palette with an empty search to
+see recent commands for the current palette in a `Recent` section at the top of
+the list.
+
+The file is maintained automatically. Delete it to clear command history.
+
 ### `sizing.json` — popup dimensions and borders
 
 ```json
