@@ -50,9 +50,9 @@ The visible-recent-commands model keeps the behavior discoverable and preserves
 normal arrow-key navigation. Users can clear history by deleting
 `history.json`.
 
-## Raycast-Inspired Follow-Up
+## Raycast-Inspired Search History
 
 Raycast's closer behavior is search-query history: restore previous search text
-with `Up`/`Down` at list boundaries. That is still worth considering, but it is
-separate from command execution history. If added later, it should update the
-search input and filtered results rather than teleporting the highlighted row.
+with `Up`/`Down` at list boundaries. This is separate from command execution
+history. If implemented, it should update the search input and filtered results
+rather than teleporting the highlighted row.

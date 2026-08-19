@@ -5,8 +5,10 @@ import { join } from "node:path";
 import {
   historyTitlesForPalette,
   itemsWithRecentHistory,
+  queryHistoryForPalette,
   readHistory,
   recordHistoryEntry,
+  searchHistoryQueryAt,
   writeHistory,
   type HistoryEntry,
 } from "../src/history";
@@ -67,11 +69,9 @@ describe("historyTitlesForPalette", () => {
 
   test("ignores non-selectable rows", () => {
     expect(
-      historyTitlesForPalette(
-        [{ palette: "commands", title: "Section", at: 1 }],
-        "commands",
-        [{ title: "Section", selectable: false, action }],
-      ),
+      historyTitlesForPalette([{ palette: "commands", title: "Section", at: 1 }], "commands", [
+        { title: "Section", selectable: false, action },
+      ]),
     ).toEqual([]);
   });
 });
@@ -99,7 +99,11 @@ describe("itemsWithRecentHistory", () => {
 
   test("returns original items when there is no current-palette history", () => {
     expect(
-      itemsWithRecentHistory([{ palette: "themes", title: "Tokyo Night", at: 1 }], "commands", items),
+      itemsWithRecentHistory(
+        [{ palette: "themes", title: "Tokyo Night", at: 1 }],
+        "commands",
+        items,
+      ),
     ).toEqual(items);
   });
 });
@@ -111,9 +115,48 @@ describe("history file", () => {
 
     writeHistory(entries, file);
 
-    expect(readFileSync(file, "utf8")).toBe(
-      `${JSON.stringify(entries, null, 2)}\n`,
-    );
+    expect(readFileSync(file, "utf8")).toBe(`${JSON.stringify(entries, null, 2)}\n`);
     expect(readHistory(file)).toEqual(entries);
+  });
+});
+
+describe("queryHistoryForPalette", () => {
+  test("returns non-empty current-palette queries in recent deduped order", () => {
+    expect(
+      queryHistoryForPalette(
+        [
+          { palette: "commands", title: "Rename Window", query: "rename", at: 4 },
+          { palette: "commands", title: "Next Pane", query: "next", at: 3 },
+          { palette: "themes", title: "Tokyo Night", query: "tokyo", at: 2 },
+          { palette: "commands", title: "Split Horizontal", query: "next", at: 1 },
+          { palette: "commands", title: "Close Pane", query: "  ", at: 0 },
+        ],
+        "commands",
+      ),
+    ).toEqual(["rename", "next"]);
+  });
+});
+
+describe("searchHistoryQueryAt", () => {
+  test("moves backward to older queries", () => {
+    expect(searchHistoryQueryAt(["rename", "next"], -1, -1)).toEqual({
+      index: 0,
+      query: "rename",
+    });
+    expect(searchHistoryQueryAt(["rename", "next"], 0, -1)).toEqual({
+      index: 1,
+      query: "next",
+    });
+  });
+
+  test("moves forward to newer queries and clears after the newest query", () => {
+    expect(searchHistoryQueryAt(["rename", "next"], 1, 1)).toEqual({
+      index: 0,
+      query: "rename",
+    });
+    expect(searchHistoryQueryAt(["rename", "next"], 0, 1)).toEqual({
+      index: -1,
+      query: "",
+    });
   });
 });

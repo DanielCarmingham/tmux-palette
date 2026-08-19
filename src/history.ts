@@ -9,6 +9,7 @@ const HISTORY_LIMIT = 20;
 export type HistoryEntry = {
   palette: string;
   title: string;
+  query?: string;
   at: number;
 };
 
@@ -45,12 +46,14 @@ export function recordHistoryEntry(
 ): HistoryEntry[] {
   return [
     entry,
-    ...entries.filter((existing) => existing.palette !== entry.palette || existing.title !== entry.title),
+    ...entries.filter(
+      (existing) => existing.palette !== entry.palette || existing.title !== entry.title,
+    ),
   ].slice(0, limit);
 }
 
-export function recordHistory(palette: string, title: string): void {
-  writeHistory(recordHistoryEntry(readHistory(), { palette, title, at: Date.now() }));
+export function recordHistory(palette: string, title: string, query?: string): void {
+  writeHistory(recordHistoryEntry(readHistory(), { palette, title, query, at: Date.now() }));
 }
 
 export function historyTitlesForPalette(
@@ -77,4 +80,29 @@ export function itemsWithRecentHistory(
     .filter((item): item is Item => Boolean(item))
     .map((item) => ({ ...item, category: "Recent" }));
   return recent.length ? [...recent, ...items] : items;
+}
+
+export function queryHistoryForPalette(entries: HistoryEntry[], palette: string): string[] {
+  const seen = new Set<string>();
+  const queries: string[] = [];
+  for (const entry of entries) {
+    if (entry.palette !== palette) continue;
+    const query = entry.query?.trim();
+    if (!query || seen.has(query)) continue;
+    seen.add(query);
+    queries.push(query);
+  }
+  return queries;
+}
+
+export function searchHistoryQueryAt(
+  queries: string[],
+  currentIndex: number,
+  direction: 1 | -1,
+): { index: number; query: string } | null {
+  if (!queries.length) return null;
+  const nextIndex = currentIndex + (direction === -1 ? 1 : -1);
+  if (nextIndex < 0) return { index: -1, query: "" };
+  const clamped = Math.min(nextIndex, queries.length - 1);
+  return { index: clamped, query: queries[clamped]! };
 }

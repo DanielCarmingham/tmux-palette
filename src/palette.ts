@@ -1,7 +1,14 @@
 import { writeFileSync } from "node:fs";
 import { dispatchToFile } from "./dispatch";
 import { defaultFilter } from "./fuzzy";
-import { itemsWithRecentHistory, readHistory, recordHistory, recordHistoryEntry } from "./history";
+import {
+  itemsWithRecentHistory,
+  queryHistoryForPalette,
+  readHistory,
+  recordHistory,
+  recordHistoryEntry,
+  searchHistoryQueryAt,
+} from "./history";
 import {
   buildRows,
   composeFooter,
@@ -72,6 +79,8 @@ const NAV_KEYS: Record<string, number> = {
   "\x1b[5~": -10,
   "\x1b[6~": 10,
 };
+const UP_KEY = "\x1b[A";
+const DOWN_KEY = "\x1b[B";
 
 export function buildNavKeys(vimKeys: boolean): Record<string, number> {
   return vimKeys
@@ -134,6 +143,7 @@ export async function runPalette(
   let rowActions: RowAction[] = [];
   let escAction: { y: number; xStart: number; xEnd: number } | undefined;
   let historyEntries = readHistory();
+  let searchHistoryIndex = -1;
 
   // Back-stack for in-process palette navigation (Raycast-style).
   const stack: NavState[] = [];
@@ -177,6 +187,7 @@ export async function runPalette(
     filter = "";
     filterCursor = 0;
     selectionAnchor = null;
+    searchHistoryIndex = -1;
     render();
   }
 
@@ -190,6 +201,7 @@ export async function runPalette(
     filter = prev.filter;
     filterCursor = prev.filterCursor;
     selectionAnchor = prev.selectionAnchor;
+    searchHistoryIndex = -1;
     render();
   }
 
@@ -217,6 +229,11 @@ export async function runPalette(
     if (isSelectable(vis[selected])) return;
     const f = firstSelectable(vis);
     selected = f >= 0 ? f : 0;
+  }
+
+  function lastSelectable(vis: Item[]): number {
+    for (let i = vis.length - 1; i >= 0; i--) if (isSelectable(vis[i])) return i;
+    return -1;
   }
 
   function render(): void {
@@ -378,9 +395,10 @@ export async function runPalette(
     historyEntries = recordHistoryEntry(historyEntries, {
       palette: currentName,
       title: item.title,
+      query: filter.trim() || undefined,
       at: Date.now(),
     });
-    recordHistory(currentName, item.title);
+    recordHistory(currentName, item.title, filter.trim() || undefined);
     if ("apply" in item.action) return dispatchApplyAction(item.action.apply);
     if ("popup" in item.action) dispatchPopupAction(item.action);
     await dispatchDirectAction(item);
@@ -431,6 +449,33 @@ export async function runPalette(
     const count = Math.abs(delta);
     const wrapAtListEnds = userNavigation().wrapAtListEnds ?? true;
     for (let i = 0; i < count; i++) selected = step(vis, selected, dir, wrapAtListEnds);
+    searchHistoryIndex = -1;
+    return true;
+  }
+
+  function applySearchHistory(query: string, index: number): void {
+    filter = query;
+    filterCursor = filter.length;
+    selectionAnchor = null;
+    selected = 0;
+    scroll = 0;
+    searchHistoryIndex = index;
+  }
+
+  function handleSearchHistoryKey(key: string, vis: Item[]): boolean {
+    const dir = key === UP_KEY ? -1 : key === DOWN_KEY ? 1 : 0;
+    if (!dir) return false;
+    if (selectionAnchor !== null) return false;
+    if (dir === -1 && selected !== firstSelectable(vis)) return false;
+    if (dir === 1 && (searchHistoryIndex < 0 || selected !== lastSelectable(vis))) return false;
+
+    const next = searchHistoryQueryAt(
+      queryHistoryForPalette(historyEntries, currentName),
+      searchHistoryIndex,
+      dir,
+    );
+    if (!next) return false;
+    applySearchHistory(next.query, next.index);
     return true;
   }
 
@@ -600,11 +645,16 @@ export async function runPalette(
     }
     selected = 0;
     scroll = 0;
+    searchHistoryIndex = -1;
     return true;
   }
 
   function handleKey(key: string, vis: Item[]): void {
     if (handleEnterOrExit(key, vis)) return;
+    if (handleSearchHistoryKey(key, vis)) {
+      render();
+      return;
+    }
     if (handleNavigationKey(key, vis) || handleEditKey(key)) render();
   }
 
