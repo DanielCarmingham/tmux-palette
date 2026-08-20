@@ -49,10 +49,23 @@ function applyUserOverrides(items: Item[]): Item[] {
   });
 }
 
-function clampScroll(rows: Row[], listHeight: number, selected: number, scroll: number): number {
+export function clampScroll(
+  rows: Row[],
+  listHeight: number,
+  selected: number,
+  scroll: number,
+): number {
   const selectedRowIdx = rows.findIndex((r) => r.kind === "item" && r.itemIndex === selected);
   if (selectedRowIdx >= 0) {
-    if (selectedRowIdx < scroll) scroll = selectedRowIdx;
+    // A category header is its own row but belongs to the item beneath it.
+    // Scrolling the item just into view would leave its header off the top —
+    // most visibly when wrapping from the bottom back onto the first item,
+    // which sits under a header — so clamp the top edge to the header.
+    const hasHeader = selectedRowIdx > 0 && rows[selectedRowIdx - 1]!.kind === "category";
+    const topRowIdx = hasHeader ? selectedRowIdx - 1 : selectedRowIdx;
+    if (topRowIdx < scroll) scroll = topRowIdx;
+    // Applied second so that when the window is too short to hold both, the
+    // selected item wins and the header is the thing that drops.
     if (selectedRowIdx >= scroll + listHeight) scroll = selectedRowIdx - listHeight + 1;
   }
   return Math.max(0, Math.min(scroll, Math.max(0, rows.length - listHeight)));
