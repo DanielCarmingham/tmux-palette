@@ -50,21 +50,32 @@ The visible-recent-commands model keeps the behavior discoverable and preserves
 normal arrow-key navigation. Users can clear history by deleting
 `history.json`.
 
-## Raycast-Inspired Search History
+## Raycast-Inspired Search History (Shelved)
 
 Raycast's closer behavior is search-query history: restore previous search text
-at list boundaries. This is separate from command execution history. It updates
-the search input and filtered results rather than teleporting the highlighted
-row.
+at list boundaries. Two versions were built and both are shelved. Each is
+tagged, so `git checkout <tag>` brings one back.
 
-`Up` and `Down` both drove it at first, which read well but cost wrap-around
-navigation at the top of the list: `Up` on the first row stopped moving the
-selection and rewrote the search box instead, and because the palette opens on
-the first row, that fired on the very first keypress. It also clobbered text
-that had just been typed. That version is tagged `search-history-up-down`.
+`search-history-up-down` drove it from both keys: `Up` on the first row
+restored older search text, `Down` on the last row moved back toward newer
+text. It read well, but `Up` stopped moving the selection, and since the
+palette opens on the first row it fired on the very first keypress and
+overwrote text that had just been typed.
 
-Now only `Down` at the bottom of the list drives it, stepping newest to oldest
-and clearing the search box past the oldest entry, so `Up` stays purely
-navigational. Note that issue #18 asks for recalling recently *run commands*
-from `Up` with an empty filter, which is a different feature from restoring
-search text; the visible `Recent` section above is what serves that need today.
+`search-history-down-only` left `Up` alone and triggered on `Down` at the last
+row. That moved the collision without removing it. `step()` wraps with a
+modulo, so `Up` on the first row lands on the last row — exactly the trigger
+condition — and `Up` then `Down` injected history two keypresses after opening
+the palette. Worse, a restored query matching a single row made that row both
+the first and last selectable one, so every further `Down` walked another step
+through the MRU.
+
+The lesson is that a boundary-triggered gesture cannot coexist with
+wrap-around navigation: with wrap on, both edges are always one keypress away
+during ordinary browsing, so a deliberate edge press is indistinguishable from
+simply moving around. Reviving this needs an explicit key or chord that does
+not overload the arrows at all.
+
+Note also that issue #18 asks to recall recently *run commands*, which is a
+different feature from restoring search text. The visible `Recent` section
+above is what serves that need today.

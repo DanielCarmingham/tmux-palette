@@ -5,8 +5,6 @@ import { join } from "node:path";
 import {
   historyTitlesForPalette,
   itemsWithRecentHistory,
-  nextSearchHistoryQuery,
-  queryHistoryForPalette,
   readHistory,
   recordHistoryEntry,
   writeHistory,
@@ -117,49 +115,5 @@ describe("history file", () => {
 
     expect(readFileSync(file, "utf8")).toBe(`${JSON.stringify(entries, null, 2)}\n`);
     expect(readHistory(file)).toEqual(entries);
-  });
-});
-
-describe("queryHistoryForPalette", () => {
-  test("returns non-empty current-palette queries in recent deduped order", () => {
-    expect(
-      queryHistoryForPalette(
-        [
-          { palette: "commands", title: "Rename Window", query: "rename", at: 4 },
-          { palette: "commands", title: "Next Pane", query: "next", at: 3 },
-          { palette: "themes", title: "Tokyo Night", query: "tokyo", at: 2 },
-          { palette: "commands", title: "Split Horizontal", query: "next", at: 1 },
-          { palette: "commands", title: "Close Pane", query: "  ", at: 0 },
-        ],
-        "commands",
-      ),
-    ).toEqual(["rename", "next"]);
-  });
-});
-
-describe("nextSearchHistoryQuery", () => {
-  test("steps from the cleared state to the most recent query", () => {
-    expect(nextSearchHistoryQuery(["rename", "next"], -1)).toEqual({
-      index: 0,
-      query: "rename",
-    });
-  });
-
-  test("steps on to older queries", () => {
-    expect(nextSearchHistoryQuery(["rename", "next"], 0)).toEqual({
-      index: 1,
-      query: "next",
-    });
-  });
-
-  test("cycles back to the cleared state past the oldest query", () => {
-    expect(nextSearchHistoryQuery(["rename", "next"], 1)).toEqual({
-      index: -1,
-      query: "",
-    });
-  });
-
-  test("returns null when the palette has no recorded queries", () => {
-    expect(nextSearchHistoryQuery([], -1)).toBeNull();
   });
 });
