@@ -3,11 +3,11 @@ import { dispatchToFile } from "./dispatch";
 import { defaultFilter } from "./fuzzy";
 import {
   itemsWithRecentHistory,
+  nextSearchHistoryQuery,
   queryHistoryForPalette,
   readHistory,
   recordHistory,
   recordHistoryEntry,
-  searchHistoryQueryAt,
 } from "./history";
 import {
   buildRows,
@@ -79,7 +79,6 @@ const NAV_KEYS: Record<string, number> = {
   "\x1b[5~": -10,
   "\x1b[6~": 10,
 };
-const UP_KEY = "\x1b[A";
 const DOWN_KEY = "\x1b[B";
 
 export function buildNavKeys(vimKeys: boolean): Record<string, number> {
@@ -449,7 +448,6 @@ export async function runPalette(
     const count = Math.abs(delta);
     const wrapAtListEnds = userNavigation().wrapAtListEnds ?? true;
     for (let i = 0; i < count; i++) selected = step(vis, selected, dir, wrapAtListEnds);
-    searchHistoryIndex = -1;
     return true;
   }
 
@@ -462,17 +460,17 @@ export async function runPalette(
     searchHistoryIndex = index;
   }
 
+  // Down at the bottom of the list steps back through search text that led to
+  // a run. Up is left alone so it keeps moving the selection (and wrapping).
+  // With no recorded queries this returns false and Down navigates as usual.
   function handleSearchHistoryKey(key: string, vis: Item[]): boolean {
-    const dir = key === UP_KEY ? -1 : key === DOWN_KEY ? 1 : 0;
-    if (!dir) return false;
+    if (key !== DOWN_KEY) return false;
     if (selectionAnchor !== null) return false;
-    if (dir === -1 && selected !== firstSelectable(vis)) return false;
-    if (dir === 1 && (searchHistoryIndex < 0 || selected !== lastSelectable(vis))) return false;
+    if (selected !== lastSelectable(vis)) return false;
 
-    const next = searchHistoryQueryAt(
+    const next = nextSearchHistoryQuery(
       queryHistoryForPalette(historyEntries, currentName),
       searchHistoryIndex,
-      dir,
     );
     if (!next) return false;
     applySearchHistory(next.query, next.index);

@@ -362,9 +362,10 @@ replacing the search-box edit bindings for those keys. Default: `false`.
 tmux-palette records recently run commands in
 `~/.config/tmux-palette/history.json`. Open the palette with an empty search to
 see recent commands for the current palette in a `Recent` section at the top of
-the list. If you ran commands after typing a search, **Up** at the top of the
-list restores older search text and **Down** at the bottom moves back toward
-newer search text.
+the list. If you ran commands after typing a search, **Down** at the bottom of
+the list steps back through that search text, newest first; pressing it past
+the oldest entry clears the search box again. **Up** is untouched and keeps
+moving the selection.
 
 The file is maintained automatically. Delete it to clear command history.
 

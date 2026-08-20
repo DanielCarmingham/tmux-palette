@@ -53,6 +53,18 @@ normal arrow-key navigation. Users can clear history by deleting
 ## Raycast-Inspired Search History
 
 Raycast's closer behavior is search-query history: restore previous search text
-with `Up`/`Down` at list boundaries. This is separate from command execution
-history. If implemented, it should update the search input and filtered results
-rather than teleporting the highlighted row.
+at list boundaries. This is separate from command execution history. It updates
+the search input and filtered results rather than teleporting the highlighted
+row.
+
+`Up` and `Down` both drove it at first, which read well but cost wrap-around
+navigation at the top of the list: `Up` on the first row stopped moving the
+selection and rewrote the search box instead, and because the palette opens on
+the first row, that fired on the very first keypress. It also clobbered text
+that had just been typed. That version is tagged `search-history-up-down`.
+
+Now only `Down` at the bottom of the list drives it, stepping newest to oldest
+and clearing the search box past the oldest entry, so `Up` stays purely
+navigational. Note that issue #18 asks for recalling recently *run commands*
+from `Up` with an empty filter, which is a different feature from restoring
+search text; the visible `Recent` section above is what serves that need today.

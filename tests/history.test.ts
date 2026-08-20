@@ -5,10 +5,10 @@ import { join } from "node:path";
 import {
   historyTitlesForPalette,
   itemsWithRecentHistory,
+  nextSearchHistoryQuery,
   queryHistoryForPalette,
   readHistory,
   recordHistoryEntry,
-  searchHistoryQueryAt,
   writeHistory,
   type HistoryEntry,
 } from "../src/history";
@@ -137,26 +137,29 @@ describe("queryHistoryForPalette", () => {
   });
 });
 
-describe("searchHistoryQueryAt", () => {
-  test("moves backward to older queries", () => {
-    expect(searchHistoryQueryAt(["rename", "next"], -1, -1)).toEqual({
+describe("nextSearchHistoryQuery", () => {
+  test("steps from the cleared state to the most recent query", () => {
+    expect(nextSearchHistoryQuery(["rename", "next"], -1)).toEqual({
       index: 0,
       query: "rename",
     });
-    expect(searchHistoryQueryAt(["rename", "next"], 0, -1)).toEqual({
+  });
+
+  test("steps on to older queries", () => {
+    expect(nextSearchHistoryQuery(["rename", "next"], 0)).toEqual({
       index: 1,
       query: "next",
     });
   });
 
-  test("moves forward to newer queries and clears after the newest query", () => {
-    expect(searchHistoryQueryAt(["rename", "next"], 1, 1)).toEqual({
-      index: 0,
-      query: "rename",
-    });
-    expect(searchHistoryQueryAt(["rename", "next"], 0, 1)).toEqual({
+  test("cycles back to the cleared state past the oldest query", () => {
+    expect(nextSearchHistoryQuery(["rename", "next"], 1)).toEqual({
       index: -1,
       query: "",
     });
+  });
+
+  test("returns null when the palette has no recorded queries", () => {
+    expect(nextSearchHistoryQuery([], -1)).toBeNull();
   });
 });

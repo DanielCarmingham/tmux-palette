@@ -95,14 +95,15 @@ export function queryHistoryForPalette(entries: HistoryEntry[], palette: string)
   return queries;
 }
 
-export function searchHistoryQueryAt(
+// Steps one place older through the query MRU, newest first. Past the oldest
+// it returns the cleared state (index -1, empty query) rather than sticking,
+// so repeated presses cycle instead of dead-ending on the last entry.
+export function nextSearchHistoryQuery(
   queries: string[],
   currentIndex: number,
-  direction: 1 | -1,
 ): { index: number; query: string } | null {
   if (!queries.length) return null;
-  const nextIndex = currentIndex + (direction === -1 ? 1 : -1);
-  if (nextIndex < 0) return { index: -1, query: "" };
-  const clamped = Math.min(nextIndex, queries.length - 1);
-  return { index: clamped, query: queries[clamped]! };
+  const nextIndex = currentIndex + 1;
+  if (nextIndex > queries.length - 1) return { index: -1, query: "" };
+  return { index: nextIndex, query: queries[nextIndex]! };
 }
